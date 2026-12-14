@@ -88,7 +88,6 @@ nav i{display:none}
 .sp{position:absolute;pointer-events:none;animation:sp 1.1s forwards;z-index:34}@keyframes sp{0%{transform:scale(0) rotate(0);opacity:0}30%{opacity:1}100%{transform:translateY(-70px) scale(1.2) rotate(90deg);opacity:0}}
 .bb.ang{background:var(--x);color:#fff}.mkc{position:relative}.mkc img.wide{position:absolute;left:0;bottom:0;width:auto;height:100%;max-width:none}.ig{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.it{position:relative;text-align:right;padding:9px 8px;display:flex;flex-direction:column;gap:2px;box-shadow:3px 3px 0 var(--i);font-size:13px;line-height:1.3}.it small{font-weight:400;font-size:11px;color:var(--m)}.it.on{background:#ffe3d8}.qb{position:absolute;top:-9px;left:-6px;background:var(--x);color:#fff;border:2px solid var(--i);font-style:normal;font-size:12px;padding:0 6px;display:none}.it.on .qb{display:block}
 .if{display:flex;border-top:1px dashed #11111166;margin-top:5px;padding-top:5px}.ifc{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0;padding:0 2px;border-right:1px dashed #11111144}.ifc:first-child{border-right:0}.ifc small{font-size:9px}.ifc b{font-size:12px;font-weight:700;direction:ltr;unicode-bidi:isolate}
-#sqw{position:relative}.sdd{position:absolute;top:100%;left:0;right:0;background:#fffdf8;border:2px solid var(--i);border-top:0;max-height:246px;overflow-y:auto;z-index:25;display:none}.sdd.on{display:block}.sdd button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;box-shadow:none;padding:10px 12px;border-bottom:1px dashed #11111144;font-size:13px;text-align:right;background:#fffdf8}.sdd button:last-child{border-bottom:0}.sdd button:active{transform:none}.sdd .nn2{padding:10px 12px}
 .cb{position:fixed;left:0;right:0;bottom:var(--navh,56px);background:var(--i);color:var(--p);display:flex;justify-content:space-between;align-items:center;padding:8px 14px;z-index:20;font-weight:700}.cb button{background:var(--x);color:#fff;border-color:var(--p);box-shadow:none}
 .sm{padding:1px 10px;box-shadow:2px 2px 0 var(--i);font-size:16px}.lk{background:none;border:0;box-shadow:none;padding:2px 0;font-size:12px;text-decoration:underline;color:var(--m)}.tg{background:var(--x);color:#fff;padding:1px 6px;font-size:11px;font-weight:700}
 details summary{cursor:pointer;font-weight:700;padding:10px 0;border-bottom:2px solid var(--i);margin:12px 0}
@@ -261,18 +260,14 @@ function resetCart(){cart={};amMan=false;amVal='';upMan=null}
 function frBanner(){if(!FIRST||fdis||S.log.length||S.notes.length||S.mv.length)return'';return`<div class="cd"><b>تشغيل جديد على الرابط ده</b><div class="mu" style="margin:6px 0">البيانات بتتحفظ على الجهاز وعلى الرابط ده بس. لو عندك بيانات على رابط قديم: خد منه نسخة احتياطية (JSON) من الإعدادات، وبعدين افتح الإعدادات هنا واختار «استرجاع نسخة».</div><div class="row"><button class="bp" onclick="go('set')">فتح الإعدادات</button><button onclick="fdis=true;render(true)">ابدأ من جديد</button></div></div>`}
 function toggleSale(){sale=!sale;resetCart();sp={mode:'new'};render(true)}
 function spHTML(mode){sp.mode=mode;const trk=tracking();
- return`<div id="sp"><div id="sqw"><input id="sq" placeholder="ابحث عن صنف" oninput="sflt()" autocomplete="off"><div id="sdd" class="sdd"></div></div>
+ return`<div id="sp"><input id="sq" placeholder="ابحث عن صنف" oninput="sflt()">
  <div id="cl"></div>
  <span class="mu">قيمة الفاتورة (ريال)</span><input id="am" type="number" inputmode="decimal" oninput="amMan=true;amVal=this.value;updBar()"><button class="lk" onclick="amMan=false;updCart()">حساب تلقائي من الكتالوج</button>
  <label class="mu" style="display:block;margin-top:6px"><input id="up" type="checkbox" onchange="upMan=this.checked" style="width:auto;margin-left:6px"> بعت منتج إضافي (Upsell)</label>
  <div class="ig" id="ig">${sorted().map(i=>`<button class="it" id="it_${i.k}" data-n="${esc((i.n+' '+i.sz).toLowerCase())}" onclick="addI('${i.k}')"><b>${esc(i.n)}</b><span class="if">${i.sz?`<span class="ifc"><small>الحجم</small><b>${esc(i.sz)}</b></span>`:''}<span class="ifc"><small>السعر</small><b>${money(i.p)}</b></span>${trk?`<span class="ifc"><small>الرصيد</small><b class="${i.st<=0?'dn':''}">${i.st}</b></span>`:''}</span><i class="qb" id="qb_${i.k}"></i></button>`).join('')}</div>
  <button style="width:100%" onclick="cancelSP()">إلغاء</button>
  <div class="cb" id="cb" style="display:none"><span id="cbt"></span><button class="bp" onclick="saveSP()">${mode=='edit'?'حفظ التعديل':'حفظ'}</button></div></div>`}
-function sflt(){const q=$('sq').value.trim().toLowerCase();document.querySelectorAll('#ig .it').forEach(b=>b.style.display=b.dataset.n.includes(q)?'':'none');
- const dd=$('sdd');if(!dd)return;if(!q){dd.classList.remove('on');dd.innerHTML='';return}
- const hits=sorted().filter(i=>(i.n+' '+i.sz).toLowerCase().includes(q));
- dd.innerHTML=hits.length?hits.map(i=>`<button type="button" onclick="pickI('${i.k}')"><span><b>${esc(i.n)}</b> <small class="mu">${esc(i.sz)}</small></span><small class="mu">${money(i.p)} ريال</small></button>`).join(''):'<div class="mu nn2">مفيش صنف بالاسم ده</div>';dd.classList.add('on')}
-function pickI(k){addI(k);const s=$('sq');if(s){s.value='';sflt()}}
+function sflt(){const q=$('sq').value.trim().toLowerCase();document.querySelectorAll('#ig .it').forEach(b=>b.style.display=b.dataset.n.includes(q)?'':'none')}
 function addI(k,d){d=d||1;const q=Math.max(0,(cart[k]||0)+d);if(q)cart[k]=q;else delete cart[k];updCart()}
 function curAmt(){const a=$('am');return a&&a.value!==''?+a.value:0}
 function updCart(){const ks=Object.keys(cart).filter(k=>itm(k));
