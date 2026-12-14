@@ -178,16 +178,58 @@ async function exp(t){toast('بجهز الملف...');try{
  if(t=='img'){blob=await new Promise(r=>cv.toBlob(r,'image/png'));fn=nm+'.png'}
  else{const w=cv.width/2,h=cv.height/2,pdf=new jspdf.jsPDF({orientation:w>h?'l':'p',unit:'px',format:[w,h]});pdf.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,w,h);blob=pdf.output('blob');fn=nm+'.pdf'}
  await dlSave(fn,blob);$('sh').style.display='none'}catch(e){toast('حصلت مشكلة في التصدير')}}
-function vIdeas(){const m=calc(rg.from,rg.to),p=prev(),r=[],t=td(),ms=t.slice(0,8)+'01',mm=calc(ms,t);
- if(m.cust>=5&&m.conv<.5)r.push(['','التحويل '+pc(m.conv),'أقل من النص. جرّب تبدأ بسؤال مفتوح عن مشكلة العميل قبل ما تعرض أي منتج.']);
- if(m.inv>=5&&m.upr<.25)r.push(['','الـ Upsell '+pc(m.upr),'اتفق مع نفسك على منتج مكمل واحد تقترحه في كل فاتورة، وراقب النسبة أسبوع.']);
- const o=topN(m.N,'o')[0];if(o)r.push(['','أكتر اعتراض: '+esc(o.t)+' ('+o.n+')','اكتب ردّ واحد قوي عليه واحفظه، وجرّبه في الأسبوع الجاي.']);
- const mi=topN(m.N,'m')[0];if(mi)r.push(['','«'+esc(mi.t)+'» مطلوب ومش موجود'+(m.lost?' · ضاع ~'+f(m.lost)+' ريال':''),'ابعت طلب توفير للإدارة بالرقم ده، ده بيوريك بتفكر إداريًا.']);
- const st=strong(m,p);if(st.length>1){const w=st[st.length-1];if(w.v<0)r.push(['','أضعف نقطة: '+w.n+' (▼ '+f1(Math.abs(w.v)*100)+'%)','ركّز عليها وحدها الأسبوع الجاي بدل ما تشتت نفسك.'])}
+const RX_PRICE=/غالي|سعر|أسعار|اسعار|فلوس|مكلف|باهظ/;
+function voc(a,b){const N=S.notes.filter(x=>x.d>=a&&x.d<=b),c={p:0,o:0,m:0,c:0};let pr=0;
+ N.forEach(x=>{c[x.k]=(c[x.k]||0)+1;if(x.k=='o'&&RX_PRICE.test(x.x))pr++});
+ return{N,c,pr,lost:N.filter(x=>x.k=='m').reduce((t,x)=>t+(x.v||0),0)}}
+function priceGap(){const ps=[...new Set(S.items.map(i=>+i.p).filter(p=>p>0))].sort((a,b)=>a-b);let g=null;
+ for(let i=0;i<ps.length-1;i++){const lo=ps[i],hi=ps[i+1];if(hi/lo>=1.4&&hi-lo>=30&&(!g||hi-lo>g.hi-g.lo))g={lo,hi,mid:Math.round((lo+hi)/10)*5}}
+ return g}
+function deadItems(){if(!tracking())return null;const from=addD(td(),-29),sold={};
+ S.log.filter(x=>x.d>=from&&x.t=='s').forEach(x=>(x.l||[]).forEach(l=>sold[l.k]=(sold[l.k]||0)+l.q));
+ return S.items.filter(i=>i.st>0&&!(sold[i.k]>0)).map(i=>({i,val:i.st*i.p})).sort((a,b)=>b.val-a.val)}
+function bundleTop(a,b){const P={};S.log.filter(x=>x.d>=a&&x.d<=b&&x.t=='s'&&x.l&&x.l.length>1).forEach(x=>{const ks=[...new Set(x.l.map(l=>l.k))];
+ for(let i=0;i<ks.length;i++)for(let j=i+1;j<ks.length;j++){const k=ks[i]+'|'+ks[j];P[k]=(P[k]||0)+1}});
+ return Object.entries(P).map(([k,n])=>{const ab=k.split('|');return{a:itm(ab[0]),b:itm(ab[1]),n}}).filter(p=>p.a&&p.b&&p.n>=2).sort((x,y)=>y.n-x.n)[0]}
+function iCard(t,body,say){return`<div class="cd idea"><b>${t}</b><div class="mu" style="font-size:13px;margin-top:4px;line-height:1.8">${body}</div>${say?`<div style="border-top:1px dashed #11111155;margin-top:8px;padding-top:8px;font-size:13px;line-height:1.8"><b class="gr">قولها للإدارة:</b> «${say}»</div>`:''}</div>`}
+function buildIdeas(){const m=calc(rg.from,rg.to),p=prev(),t=td(),ms=t.slice(0,8)+'01',mm=calc(ms,t),mg=[],sf=[],cp=[];
+ const v=voc(rg.from,rg.to);
+ if(v.N.length>=3){const bits=[];if(v.c.o)bits.push(v.c.o+' اعتراض'+(v.pr?' ('+v.pr+' منهم على السعر)':''));if(v.c.m)bits.push(v.c.m+' منتج مطلوب ومش متوفر'+(v.lost?' · خسارة ~'+f(v.lost)+' ريال':''));if(v.c.p)bits.push(v.c.p+' طلب على منتجات');if(v.c.c)bits.push(v.c.c+' ذكر لمنافسين');
+  const say=v.c.m&&v.lost?`عندي إحصائية ميدانية: ${v.c.m} عميل طلبوا منتجات مش متوفرة في الفترة دي، خسارة تقريبية ${f(v.lost)} ريال. توفيرها أسرع مكسب`:`سجلت ${v.c.o} اعتراض من العملاء${v.pr?`، ${v.pr} منهم على السعر`:''}، ودي أرقام من المحل مش انتقاد`;
+  mg.push(iCard('صوت العملاء بالأرقام','من '+rg.from+' لـ '+rg.to+': '+bits.join(' · ')+'. دي أرقام من عندك انت، مش افتراض.',say));
+  if(v.c.m)cp.push('صوت العملاء: '+v.c.m+' منتج مطلوب ومش متوفر'+(v.lost?' (خسارة ~'+f(v.lost)+' ريال)':'')+(v.c.o?'، '+v.c.o+' اعتراض مسجل':'')+'، نطلب توفير الأصناف الناقصة');
+  else if(v.c.o)cp.push('صوت العملاء: '+v.c.o+' اعتراض مسجل'+(v.pr?'، '+v.pr+' منهم على السعر':''))}
+ const g=priceGap();
+ if(g&&v.pr>=1){mg.push(iCard('فجوة في سلم الأسعار',`مفيش صنف بين ${money(g.lo)} و ${money(g.hi)} ريال، و${v.pr} عميل اعترضوا على السعر في الفترة دي. يعني في ناس بتقول غالي وبتتمشي.`,`في فجوة سعرية بين ${money(g.lo)} و ${money(g.hi)} ريال، صنف وسط بحوالي ${f(g.mid)} ريال هيلقط شريحة بتضيع دلوقتي`));
+  cp.push(`فجوة سعرية: مفيش صنف بين ${money(g.lo)} و ${money(g.hi)} ريال و${v.pr} عميل اعترضوا على السعر، اقتراح صنف وسط بحوالي ${f(g.mid)} ريال`)}
+ const dd=deadItems();
+ if(dd&&dd.length){const val=dd.reduce((t,x)=>t+x.val,0);
+  mg.push(iCard('أصناف نايمة على الرف',dd.slice(0,3).map(x=>esc(x.i.n)).join('، ')+(dd.length>3?' وغيرهم':'')+` قيمتهم ~${f(val)} ريال ومفيش ولا قطعة اتباعت منهم آخر 30 يوم. فلوس نايمة على الرف.`,`عندنا رصيد واقف بقيمة ~${f(val)} ريال، اقترح عرض تصفية أو تجميعة قبل ما يتحسب علينا`));
+  cp.push(`أصناف نايمة: ${dd.slice(0,3).map(x=>x.i.n).join('، ')} بقيمة ~${f(val)} ريال مبتتحركش من 30 يوم، اقتراح عرض تصفية أو تجميعة`)}
+ const bd=bundleTop(rg.from,rg.to);
+ if(bd){mg.push(iCard('بيتباعوا مع بعض',`${esc(bd.a.n)} + ${esc(bd.b.n)} اتباعوا مع بعض في ${bd.n} فاتورة في الفترة دي. لما تبيع واحد منهم اقترح التاني فورًا.`,`العملاء بياخدوا ${esc(bd.a.n)} مع ${esc(bd.b.n)} (${bd.n} فاتورة)، اقترح تجميعة رسمية للاتنين بسعر موحد`));
+  cp.push(`تجميعة مقترحة: ${bd.a.n} + ${bd.b.n} اتباعوا مع بعض في ${bd.n} فاتورة`)}
+ if(m.cust>=5&&m.conv<.5)sf.push(iCard('التحويل '+pc(m.conv),'أقل من النص. جرّب تبدأ بسؤال مفتوح عن مشكلة العميل قبل ما تعرض أي منتج.'));
+ if(m.inv>=5&&m.upr<.25)sf.push(iCard('الـ Upsell '+pc(m.upr),'اتفق مع نفسك على منتج مكمل واحد تقترحه في كل فاتورة، وراقب النسبة أسبوع.'));
+ if(m.inv>=3)sf.push(iCard('أرقامك الشخصية','متوسط فاتورتك '+f(m.abv)+' ريال '+arr(m.abv,p.abv)+' وبتبيع '+f1(m.upt)+' وحدة في الفاتورة '+arr(m.upt,p.upt)+(m.abv>=p.abv?'، متوسطك طالع، دي نقطة قوة اذكرها في أي مراجعة.':'، ركّز ترفعها باقتراح الحجم الأكبر أو المكمل.')));
+ const o=topN(m.N,'o')[0];if(o)sf.push(iCard('أكتر اعتراض: '+esc(o.t)+' ('+o.n+')','اكتب ردّ واحد قوي عليه واحفظه، وجرّبه في الأسبوع الجاي.'));
+ const mi=topN(m.N,'m')[0];if(mi)sf.push(iCard('«'+esc(mi.t)+'» مطلوب ومش موجود'+(m.lost?' · ضاع ~'+f(m.lost)+' ريال':''),'ابعت طلب توفير للإدارة بالرقم ده، ده بيوريك بتفكر إداريًا.'));
+ const st=strong(m,p);if(st.length>1){const w=st[st.length-1];if(w.v<0)sf.push(iCard('أضعف نقطة: '+w.n+' (▼ '+f1(Math.abs(w.v)*100)+'%)','ركّز عليها وحدها الأسبوع الجاي بدل ما تشتت نفسك.'))}
  if(S.set.target>0){const dm=new Date(+t.slice(0,4),+t.slice(5,7),0).getDate(),left=dm-+t.slice(8)+1,rem=S.set.target-mm.units,avg=mm.units/diff(ms,t);
-  r.push(rem>0?['','باقي '+f(rem)+' قطعة على تارجت الشهر','محتاج تقريبًا '+f(rem/left)+' قطعة في اليوم، ومتوسطك دلوقتي '+f(avg)+'.']:['','عديت تارجت الشهر','ممتاز، حط تارجت شخصي أعلى وابعت للإدارة إنك سابقتهم.'])}
- return`<h1>أفكاري <span></span></h1>${chips()}<div class="mu">مبنية على تقرير الفترة المختارة. للعين دي بس، مش بتظهر في التقرير المصدّر.</div>
- ${r.length?r.map(x=>`<div class="cd idea"><b>${x[0]} ${x[1]}</b><div class="mu" style="font-size:13px;margin-top:4px">${x[2]}</div></div>`).join(''):'<div class="cd">سجّل كام يوم بيانات وأفكارك هتظهر هنا.</div>'}`}
+  sf.push(rem>0?iCard('باقي '+f(rem)+' قطعة على تارجت الشهر','محتاج تقريبًا '+f(rem/left)+' قطعة في اليوم، ومتوسطك دلوقتي '+f(avg)+'.'):iCard('عديت تارجت الشهر','ممتاز، حط تارجت شخصي أعلى وابعت للإدارة إنك سابقتهم.'))}
+ return{mg,sf,cp}}
+function cpText(){const b=buildIdeas();if(!b.cp.length)return'';
+ return'أفكاري الميدانية ('+rg.from+' ← '+rg.to+'):\n'+b.cp.map((x,i)=>(i+1)+') '+x).join('\n')}
+function fbCp(t){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('اتنسخت ✓')}catch(e){toast('النسخ مترفض، خد سكرين شوت')}ta.remove()}
+function cpIdeas(){const t=cpText();if(!t)return toast('سجّل ملاحظات العملاء الأول');
+ const ok=()=>toast('اتنسخت ✓ ابعتها للإدارة');
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>fbCp(t));else fbCp(t)}
+function vIdeas(){const b=buildIdeas();
+ return`<h1>أفكاري <span></span></h1>${chips()}<div class="mu">الأفكار دي بتتولّد لوحدها من مبيعاتك وأرصدتك وملاحظات العملاء اللي بتدخلها، وكلها بتفضل على جهازك.</div>
+ <button class="bp" style="width:100%" onclick="cpIdeas()">انسخ ملخص أفكارك للإدارة</button>
+ <h3>قولها للإدارة</h3>${b.mg.length?b.mg.join(''):'<div class="cd mu">سجّل ملاحظات العملاء من صفحة اليوم (اعتراض أو منتج مش متوفر) وأدخل الجرد، وهنا هتظهر أفكار جاهزة بأرقامك تقدمها للإدارة.</div>'}
+ <h3>اشتغل على نفسك</h3>${b.sf.length?b.sf.join(''):'<div class="cd mu">سجّل كام يوم بيانات وأفكارك هتظهر هنا.</div>'}`}
+
 let ed=null,fd=td();
 function vLog(){const days={};S.log.forEach(x=>(days[x.d]=days[x.d]||[]).push(x));const ks=Object.keys(days).sort().reverse();
  const top=lpan==2?`<div class="cd"><b>تعديل فاتورة</b>${spHTML('edit')}</div>`:`<div class="cd"><b>إضافة ناقصة</b><input id="ld" type="date" value="${fd}" onchange="fd=this.value"><div class="row" style="margin-top:8px"><button class="bp" onclick="lpOpen()">+ فاتورة</button><button onclick="addL2()">+ عميل ما اشترش</button></div>${lpan==1?spHTML('past'):''}</div>`;
