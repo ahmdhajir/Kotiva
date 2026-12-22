@@ -54,10 +54,6 @@ nav i{display:none}
 .st span{font:700 26px 'IBM Plex Sans Arabic',sans-serif;margin-top:16px;animation:rise 1.3s forwards}
 @keyframes slam{0%{transform:rotate(-9deg) scale(2.6);opacity:0}18%{transform:rotate(-9deg) scale(.94);opacity:1}28%{transform:rotate(-9deg) scale(1)}80%{opacity:1}100%{transform:rotate(-9deg) scale(1);opacity:0}}
 @keyframes rise{0%,18%{opacity:0;transform:translateY(10px)}30%{opacity:1}100%{opacity:0;transform:translateY(-60px)}}
-.ss{position:fixed;inset:0;background:var(--p);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;padding:20px;-webkit-user-select:none;user-select:none}
-.ss svg{width:min(82vw,330px);height:auto;touch-action:none}.ss .wm{position:absolute;top:calc(22px + env(safe-area-inset-top,0px));right:20px}
-.hr{stroke:#111;stroke-width:6;stroke-linecap:round;transition:transform .55s cubic-bezier(.3,1.6,.5,1)}
-.ssc{font:700 15px 'IBM Plex Sans Arabic',sans-serif;color:var(--m);margin:8px 0 18px;text-align:center}.ssc.on{font-size:36px;color:var(--x)}
 
 #gm{position:fixed;inset:0;z-index:30;pointer-events:none}
 .gmk{position:fixed;z-index:31;pointer-events:auto;touch-action:none;width:57px}
@@ -275,32 +271,11 @@ async function dlSave(fn,blob){const file=new File([blob],fn,{type:blob.type});
  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function rs(fl){if(!fl)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!Array.isArray(o.log)||!Array.isArray(o.notes))throw 0;if(!Array.isArray(o.items)||!o.items.length){o.items=S.items;o.mv=S.mv}S=norm(o);sv();toast('اتسترجعت');render()}catch(e){toast('الملف مش صالح')}};r.readAsText(fl)}
 
-const INK='#111',PAP='#fffdf8';
 let ac;
 function snd(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.22);
  const nb=ac.createBuffer(1,Math.floor(ac.sampleRate*.05),ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const ns=ac.createBufferSource(),ng=ac.createGain();ng.gain.value=.5;ns.buffer=nb;ns.connect(ng);ng.connect(ac.destination);ns.start(t)}catch(e){}}
 function stamp(a){const n=S.log.filter(x=>x.d==td()&&x.t=='s').length;snd();const e=document.createElement('div');e.className='st';e.innerHTML='<b>تم</b><span>+'+f(a)+' ريال · فاتورة '+n+'</span>';document.body.appendChild(e);
  try{$('v').animate([{transform:'translate(0,0)'},{transform:'translate(-5px,4px)'},{transform:'translate(4px,-3px)'},{transform:'translate(0,0)'}],{duration:220,delay:230})}catch(x){}setTimeout(()=>e.remove(),1400)}
-function ss(){if($('ss')||G.on)return;const N=22;let H='';
- for(let i=0;i<N;i++){const x=88+i*(124/(N-1)),y=175-Math.sqrt(Math.max(0,4900-(x-150)**2))+4,a=Math.round(Math.random()*150-75),l=Math.round(32+Math.random()*34);
-  H+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><line class="hr" x1="0" y1="0" x2="0" y2="-${l}" style="transform:rotate(${a}deg)"/></g>`}
- const d=document.createElement('div');d.id='ss';d.className='ss';
- d.innerHTML=`<div class="wm">kotiva<sup>™</sup></div><svg viewBox="0 0 300 300"><path d="M50 300 Q60 252 150 250 Q240 252 250 300" fill="${PAP}" stroke="${INK}" stroke-width="4"/><circle cx="82" cy="188" r="13" fill="${PAP}" stroke="${INK}" stroke-width="4"/><circle cx="218" cy="188" r="13" fill="${PAP}" stroke="${INK}" stroke-width="4"/><ellipse cx="150" cy="178" rx="68" ry="74" fill="${PAP}" stroke="${INK}" stroke-width="4"/>${H}<circle cx="124" cy="172" r="5" fill="${INK}"/><circle cx="176" cy="172" r="5" fill="${INK}"/><path d="M108 156 L140 160 M192 156 L160 160" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="M150 178 L144 198 L154 198" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path id="mo" d="M124 224 Q137 212 150 224 Q163 236 176 224" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/></svg><div id="ssc" class="ssc">سرّحله شعره بصباعك</div><button id="sk">تخطي</button>`;
- document.body.appendChild(d);
- const hs=[...d.querySelectorAll('.hr')],sv=d.querySelector('svg'),T=520;let pr=0,done=0,lx=null,ly=0;
- const cl=()=>{d.remove();idle()};
- const up=()=>{const k=Math.floor(pr/T*N);hs.forEach((h,i)=>{if(i<k)h.style.transform='rotate('+(26+(i%3)*2)+'deg) scaleY(.62)'});
-  if(k>=N&&!done){done=Date.now();$('mo').setAttribute('d','M122 214 Q150 242 178 214');$('ssc').textContent='اهلا بالمعارك';$('ssc').className='ssc on';$('sk').textContent='يلا'}};
- const inz=e=>{const r=sv.getBoundingClientRect();return e.clientY>r.top+r.height*.22&&e.clientY<r.top+r.height*.68};
- d.addEventListener('pointerdown',e=>{if(done){if(Date.now()-done>700)cl();return}lx=e.clientX;ly=e.clientY;if(inz(e)){pr+=90;up()}});
- d.addEventListener('pointermove',e=>{if(done||lx==null)return;if(inz(e)){pr+=Math.hypot(e.clientX-lx,e.clientY-ly);up()}lx=e.clientX;ly=e.clientY});
- d.addEventListener('pointerup',()=>{lx=null});
- $('sk').onclick=e=>{e.stopPropagation();cl()}}
-let it;function idle(){clearTimeout(it);it=setTimeout(ss,30000)}
-['pointerdown','keydown','touchstart','scroll'].forEach(v=>addEventListener(v,()=>{if(!$('ss'))idle()},{passive:true,capture:true}));idle();
-
-const G={on:false,asking:0,dragEnd:0};
-const PI='#111',O='#ff4a1c';
 const r2=n=>Math.round(n*100)/100,money=n=>r2(n).toLocaleString('en-US',{maximumFractionDigits:2});
 const itm=k=>S.items.find(i=>i.k==k);
 const MVN={sale:'بيع',void:'حذف بيعة',edit:'تعديل بيعة',supply:'توريد',adjust:'تعديل رصيد',count:'عد فعلي',new:'صنف جديد'};
